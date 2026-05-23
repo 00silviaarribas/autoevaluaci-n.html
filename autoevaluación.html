@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Autoevaluación Metacognitiva - MPGS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #f0f4f3; font-family: 'Roboto', sans-serif; padding: 40px 20px; color: #2c3e50; display: flex; flex-direction: column; align-items: center; }
+        
+        .container { max-width: 850px; width: 100%; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); padding: 40px; }
+        
+        header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #eef2f1; padding-bottom: 20px; }
+        h1 { font-family: 'Montserrat', sans-serif; font-size: 28px; color: #1a5276; }
+        p.subtitle { color: #7f8c8d; font-size: 16px; margin-top: 5px; }
+
+        /* BARRA DE PROGRESO */
+        .progress-bar-container { display: flex; justify-content: space-between; margin-bottom: 40px; position: relative; }
+        .progress-bar-container::before { content: ''; position: absolute; top: 15px; left: 0; width: 100%; height: 3px; background: #e0e0e0; z-index: 0; }
+        .progress-line { position: absolute; top: 15px; left: 0; height: 3px; background: #2ecc71; z-index: 0; transition: width 0.4s ease; width: 0%; }
+        .progress-step { width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 3px solid #e0e0e0; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; z-index: 1; transition: all 0.4s; color: #7f8c8d; }
+        .progress-step.active { border-color: #3498db; background: #3498db; color: #fff; }
+        .progress-step.completed { border-color: #2ecc71; background: #2ecc71; color: #fff; }
+
+        /* PASOS / FASES */
+        .phase-panel { display: none; animation: fadeIn 0.5s ease forwards; }
+        .phase-panel.active { display: block; }
+        
+        h2 { font-family: 'Montserrat', sans-serif; font-size: 22px; color: #2c3e50; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        h2 i { color: #3498db; }
+
+        .meta-question { background: #f8faf9; border-left: 4px solid #3498db; padding: 20px; border-radius: 0 8px 8px 0; margin-bottom: 20px; }
+        .meta-question label { display: block; font-weight: 500; margin-bottom: 10px; color: #34495e; font-size: 16px; line-height: 1.4; }
+        
+        textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid #dcdde1; border-radius: 6px; font-family: 'Roboto', sans-serif; font-size: 15px; resize: none; transition: border 0.3s; line-height: 1.4; }
+        textarea:focus { border-color: #3498db; outline: none; }
+
+        /* CHECKBOXES DE ERRORES */
+        .error-zone { background: #fff5f5; border: 1px dashed #e74c3c; padding: 20px; border-radius: 8px; margin-bottom: 25px; }
+        .error-zone p { font-weight: 600; color: #c0392b; margin-bottom: 12px; font-size: 15px; }
+        .checkbox-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; cursor: pointer; font-size: 15px; color: #5d6d7e; }
+        .checkbox-item input { margin-top: 3px; }
+
+        /* ALERTAS INTERACTIVAS */
+        .feedback-alert { background: #fff9e6; border-left: 4px solid #f1c40f; padding: 15px; border-radius: 4px; margin-bottom: 20px; display: none; color: #7e6503; font-size: 14px; line-height: 1.4; }
+
+        /* BOTONES */
+        .btn-container { display: flex; justify-content: flex-end; margin-top: 30px; border-top: 1px solid #f2f2f2; padding-top: 20px; }
+        button { background: #2ecc71; color: white; border: none; padding: 12px 28px; font-size: 16px; font-weight: 500; border-radius: 6px; cursor: pointer; transition: background 0.3s; display: flex; align-items: center; gap: 8px; }
+        button:hover { background: #27ae60; }
+        button:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .success-screen { text-align: center; display: none; padding: 40px 0; }
+        .success-screen i { font-size: 80px; color: #2ecc71; margin-bottom: 20px; }
+        .success-screen h2 { justify-content: center; font-size: 26px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Entorno de Autovaloración del Proceso Terapéutico</h1>
+        <p class="subtitle">Asignatura: Intervención Psicológica en Adultos (MPGS)</p>
+    </header>
+
+    <div class="progress-bar-container">
+        <div class="progress-line" id="progressLine"></div>
+        <div class="progress-step active" id="p1">1</div>
+        <div class="progress-step" id="p2">2</div>
+        <div class="progress-step" id="p3">3</div>
+        <div class="progress-step" id="p4">4</div>
+        <div class="progress-step" id="p5">5</div>
+        <div class="progress-step" id="p6">6</div>
+    </div>
+
+    <div class="phase-panel active" id="phase1">
+        <h2><i class="fa-solid fa-brain"></i> Fase 1: Auto-observación Inicial</h2>
+        <div class="meta-question">
+            <label>¿Cómo está impactando la narrativa y situación del paciente en tu propia biografía y estructura emocional? Describe tu estrategia para asegurar el no juicio y la aceptación incondicional.</label>
+            <textarea id="text1" placeholder="Escribe aquí tu análisis reflexivo obligatorio..."></textarea>
+        </div>
+        <div class="error-zone">
+            <p><i class="fa-solid fa-triangle-exclamation"></i> Sinceridad Clínica: Siento o identifico el siguiente sesgo en este momento:</p>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="1"> Experimento simpatía/antipatía marcada que condiciona mi escucha neutral.</label>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="1"> Me cuesta disociar mis valores morales de la conducta del paciente.</label>
+        </div>
+        <div class="feedback-alert" id="alert1">
+            <strong>💡 Recomendación Metacognitiva:</strong> Si identificas contratransferencia o dificultades de aceptación, se recomienda agendar supervisión de caso antes de la segunda sesión. No avances si no validas tu neutralidad operativa.
+        </div>
+        <div class="btn-container">
+            <button onclick="validateAndNext(1)">Validar y Avanzar Fase 2 <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div class="phase-panel" id="phase2">
+        <h2><i class="fa-solid fa-bezier-curve"></i> Fase 2: Evaluación Clínico-Funcional</h2>
+        <div class="meta-question">
+            <label>Más allá de la sintomatología evidente, ¿qué significado construye el paciente en torno a su malestar? Justifica cómo tu análisis funcional explica el mantenimiento del caso.</label>
+            <textarea id="text2" placeholder="Describe el significado del paciente y las variables de mantenimiento..."></textarea>
+        </div>
+        <div class="error-zone">
+            <p><i class="fa-solid fa-triangle-exclamation"></i> Alerta de error metodológico:</p>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="2"> He asignado una etiqueta estática (DSM-5-TR / CIE-11) de forma precoz sin armar el análisis funcional.</label>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="2"> He priorizado pasar baterías de test psicométricos antes de indagar la perspectiva del paciente.</label>
+        </div>
+        <div class="feedback-alert" id="alert2">
+            <strong>⚠️ Bloqueo por Etiquetación Precoz:</strong> Clasificar al paciente prematuramente detiene la exploración. Asegúrate de re-analizar la función de la conducta antes de estructurar el plan.
+        </div>
+        <div class="btn-container">
+            <button onclick="validateAndNext(2)">Validar y Avanzar Fase 3 <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div class="phase-panel" id="phase3">
+        <h2><i class="fa-solid fa-crosshairs"></i> Fase 3: Arquitectura del Cambio (Objetivos)</h2>
+        <div class="meta-question">
+            <label>Expón un objetivo operativo diseñado para este caso. Desglosa por qué cumple estrictamente con los criterios S.M.A.R.T. y cómo se vincula al síntoma nuclear.</label>
+            <textarea id="text3" placeholder="Redacta el objetivo SMART centrado en el paciente..."></textarea>
+        </div>
+        <div class="error-zone">
+            <p><i class="fa-solid fa-triangle-exclamation"></i> Alerta de Sintaxis Clínica:</p>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="3"> He redactado algún objetivo donde la acción la realizo yo (ej. "Enseñar al paciente deprimido...").</label>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="3"> El objetivo es vago o inespecífico (ej. "Que el paciente se encuentre mejor").</label>
+        </div>
+        <div class="feedback-alert" id="alert3">
+            <strong>🛑 Error de Terapeuta Protagonista:</strong> Recuerda que el plan terapéutico codifica el cambio comportamental o cognitivo del *paciente*, no tus destrezas didácticas. Reescribe el objetivo.
+        </div>
+        <div class="btn-container">
+            <button onclick="validateAndNext(3)">Validar y Avanzar Fase 4 <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div class="phase-panel" id="phase4">
+        <h2><i class="fa-solid fa-toolbox"></i> Fase 4: Selección de Técnicas Específicas</h2>
+        <div class="meta-question">
+            <label>Defiende la elección de tus técnicas en base a las guías de evidencia empírica (APA, NICE). Demuestra la coherencia de la cadena lineal: Síntoma Nuclear → Objetivo SMART → Técnica.</label>
+            <textarea id="text4" placeholder="Explica la evidencia científica de la técnica elegida para el objetivo..."></textarea>
+        </div>
+        <div class="error-zone">
+            <p><i class="fa-solid fa-triangle-exclamation"></i> Riesgo de Sesgo de Selección:</p>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="4"> Estoy eligiendo una técnica solo porque está de moda o es la que mejor conozco, obviando guías clínicas oficiales.</label>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="4"> La técnica elegida no impacta de manera directa sobre el mecanismo de mantenimiento del síntoma.</label>
+        </div>
+        <div class="feedback-alert" id="alert4">
+            <strong>📋 Ajuste Empírico Obligatorio:</strong> Romper la cadena de evidencia debilita la intervención. Revisa los manuales de tratamiento validados antes de proceder.
+        </div>
+        <div class="btn-container">
+            <button onclick="validateAndNext(4)">Validar y Avanzar Fase 5 <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div class="phase-panel" id="phase5">
+        <h2><i class="fa-solid fa-chart-line"></i> Fase 5: Aplicación y Monitorización</h2>
+        <div class="meta-question">
+            <label>¿Qué sistema de evaluación continua (autorregistros, EVA, etc.) estás empleando sesión a sesión? Si los datos indicaran un estancamiento del cambio, ¿cómo activarías la flexibilidad clínica?</label>
+            <textarea id="text5" placeholder="Escribe tu protocolo de monitorización y flexibilidad..."></textarea>
+        </div>
+        <div class="error-zone">
+            <p><i class="fa-solid fa-triangle-exclamation"></i> Alerta de Rigidez Psicoterapéutica:</p>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="5"> Si el paciente no avanza, tiendo a pensar de manera automática que se debe a su 'resistencia al cambio' o falta de motivación.</label>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="5"> Sigo aplicando el manual de forma estricta sin revisar los datos empíricos de las últimas sesiones.</label>
+        </div>
+        <div class="feedback-alert" id="alert5">
+            <strong>📈 Flexibilidad Clínica Atendida:</strong> El estancamiento suele ser un error del diseño algorítmico del plan, no una culpa del usuario. Toca revisar la formulación si los datos no acompañan.
+        </div>
+        <div class="btn-container">
+            <button onclick="validateAndNext(5)">Validar y Avanzar Fase 6 <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div class="phase-panel" id="phase6">
+        <h2><i class="fa-solid fa-graduation-cap"></i> Fase 6: Prevención de Recaídas y Cierre</h2>
+        <div class="meta-question">
+            <label>Diseña el plan de destete progresivo para este caso. ¿Qué indicadores del paciente te advertirían de la existencia de dependencia hacia el proceso terapéutico?</label>
+            <textarea id="text6" placeholder="Escribe el protocolo de alta, espaciamiento de sesiones y manejo de miedos..."></textarea>
+        </div>
+        <div class="error-zone">
+            <p><i class="fa-solid fa-triangle-exclamation"></i> Indicadores de Ansiedad de Separación Clínica:</p>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="6"> Siento inseguridad/miedo a cerrar el caso por temor a que el paciente recaiga (Sesgo de Omnipotencia / Impostor).</label>
+            <label class="checkbox-item"><input type="checkbox" class="err-cb" data-phase="6"> He detectado que el paciente cronifica o somatiza síntomas nuevos justo cuando se acerca el espaciamiento de las citas.</label>
+        </div>
+        <div class="feedback-alert" id="alert6">
+            <strong>🎓 Cierre Clínico Sanitario:</strong> El alta es la graduación del paciente. Normaliza los miedos bilaterales y no dilates las sesiones si los objetivos operativos ya se han consolidado.
+        </div>
+        <div class="btn-container">
+            <button onclick="validateAndFinalize()">Finalizar Evaluación Metacognitiva <i class="fa-solid fa-check-double"></i></button>
+        </div>
+    </div>
+
+    <div class="success-screen" id="successScreen">
+        <i class="fa-solid fa-circle-check"></i>
+        <h2>Deconstrucción del Plan Completada con Éxito</h2>
+        <p style="font-size: 16px; color: #5d6d7e; margin-top: 10px; line-height: 1.5;">Has activado los procesos de monitorización y control metacognitivo. Tu plan terapéutico cuenta con una coherencia interna sólida y supervisada bajo tus propias variables regulatorias.</p>
+    </div>
+</div>
+
+<script>
+    // Manejo interactivo de alertas ante checkboxes de error
+    document.querySelectorAll('.err-cb').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const phase = this.getAttribute('data-phase');
+            const alertBox = document.getElementById('alert' + phase);
+            // Si hay algún checkbox marcado en la fase, se muestra la recomendación formativa
+            const anyChecked = document.querySelectorAll(`.err-cb[data-phase="${phase}"]:checked`).length > 0;
+            alertBox.style.display = anyChecked ? 'block' : 'none';
+        });
+    });
+
+    function validateAndNext(currentPhase) {
+        const textValue = document.getElementById('text' + currentPhase).value.trim();
+        
+        if (textValue.length < 15) {
+            alert('❌ Reflexión insuficiente. Para activar la metacognición debes redactar un análisis técnico de al menos 15 caracteres.');
+            return;
+        }
+
+        // Bloqueo superado: Actualizar marcadores visuales de progreso
+        document.getElementById('p' + currentPhase).classList.remove('active');
+        document.getElementById('p' + currentPhase).classList.add('completed');
+        
+        const nextPhase = currentPhase + 1;
+        document.getElementById('p' + nextPhase).classList.add('active');
+        
+        // Calcular porcentaje barra progreso lineal
+        const progressPercent = ((currentPhase) / 5) * 85; 
+        document.getElementById('progressLine').style.width = progressPercent + '%';
+
+        // Transición de paneles
+        document.getElementById('phase' + currentPhase).classList.remove('active');
+        document.getElementById('phase' + nextPhase).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+
+    function validateAndFinalize() {
+        const textValue = document.getElementById('text6').value.trim();
+        if (textValue.length < 15) {
+            alert('❌ Por favor, completa la reflexión técnica sobre el plan de cierre antes de finalizar.');
+            return;
+        }
+        
+        document.getElementById('p6').classList.remove('active');
+        document.getElementById('p6').classList.add('completed');
+        document.getElementById('progressLine').style.width = '100%';
+        
+        document.getElementById('phase6').classList.remove('active');
+        document.getElementById('successScreen').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
